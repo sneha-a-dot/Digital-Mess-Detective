@@ -1,0 +1,25 @@
+# Maven build output
+target/
+
+# macOS system files
+.DS_Store
+
+# Java compiled files
+*.class
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Backup files
+*.backup
+*.bak
+
+# Local scan reports
+*ScanReport*.txt
+*.save
