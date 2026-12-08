@@ -81,8 +81,8 @@ digital-mess-detective/
     │   └── java/
     │       └── com/digitalmess/
     │           │
-    │           ├── DesktopApp.java
     │           ├── App.java
+    │           ├── DesktopApp.java
     │           │
     │           ├── model/
     │           │   ├── FileDetail.java
@@ -93,11 +93,24 @@ digital-mess-detective/
     │           │   ├── ComputerScanService.java
     │           │   └── ComputerScanConfig.java
     │           │
-    │           └── ui/
-    │               ├── MainLayout.java
-    │               ├── OverviewView.java
-    │               ├── ScanCenterView.java
-    │               └── DuplicateManagerView.java
+    │           ├── ui/
+    │           │   ├── MainLayout.java
+    │           │   ├── OverviewView.java
+    │           │   ├── ScanCenterView.java
+    │           │   └── DuplicateManagerView.java
+    │           │
+    │           └── validation/
+    │               ├── CancellationTest.java
+    │               ├── ComputerScanConfigTest.java
+    │               ├── ComputerScanDiscoveryTest.java
+    │               ├── ComputerScanExecutionTest.java
+    │               ├── ComputerScanServiceTest.java
+    │               ├── DuplicateGroupingTest.java
+    │               ├── ErrorRecoveryTest.java
+    │               ├── HashOptimizationTest.java
+    │               ├── MultiFolderScanTest.java
+    │               ├── RecursiveStorageTest.java
+    │               └── TopLargestFilesTest.java
     │
     └── test/
         └── java/
