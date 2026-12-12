@@ -16,13 +16,15 @@ import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 
 import java.util.Comparator;
 import java.util.List;
@@ -30,52 +32,307 @@ import java.util.Map;
 
 public class OverviewView {
 
-    // Main dashboard content
+    private static final String BACKGROUND = "#0B0D14";
+    private static final String SURFACE = "#141824";
+    private static final String BORDER = "#282F40";
+    private static final String PRIMARY = "#F1F3F9";
+    private static final String SECONDARY = "#9299AB";
+    private static final String ACCENT = "#9387FF";
+
+    // MAIN DASHBOARD
+
     public Parent createView(ScanResult scanResult) {
 
-        // 1. Dashboard heading
-        Label heading = new Label("Overview");
+        VBox dashboard = new VBox(25);
 
-        heading.setStyle(
-                "-fx-font-size: 28px;" +
+        dashboard.setPadding(new Insets(32, 34, 38, 34));
+        dashboard.setStyle("-fx-background-color: " + BACKGROUND + ";");
+
+        VBox heading = createHeader();
+
+        VBox hero = createHeroSection(scanResult);
+
+        GridPane summaryGrid = createSummaryGrid(scanResult);
+
+        VBox analyticsHeading = createSectionHeading(
+                "Storage intelligence",
+                "Understand how your files occupy storage."
+        );
+
+        HBox analyticsCards = new HBox(
+                18,
+                createStorageAnalyticsCard(scanResult),
+                createFileDistributionCard(scanResult)
+        );
+
+        analyticsCards.setAlignment(Pos.TOP_CENTER);
+
+        HBox.setHgrow(analyticsCards.getChildren().get(0), Priority.ALWAYS);
+        HBox.setHgrow(analyticsCards.getChildren().get(1), Priority.ALWAYS);
+
+        VBox largestFilesHeading = createSectionHeading(
+                "Largest files",
+                "The files occupying the most space on your computer."
+        );
+
+        VBox largestFiles = createLargestFilesCard(scanResult);
+
+        VBox activityHeading = createSectionHeading(
+                "Recent activity",
+                "Your latest storage analysis."
+        );
+
+        VBox activityCard = createActivityCard(scanResult);
+
+        dashboard.getChildren().addAll(
+                heading,
+                hero,
+                summaryGrid,
+                analyticsHeading,
+                analyticsCards,
+                largestFilesHeading,
+                largestFiles,
+                activityHeading,
+                activityCard
+        );
+
+        ScrollPane scrollPane = new ScrollPane();
+
+        scrollPane.setContent(dashboard);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPannable(true);
+
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+        scrollPane.setStyle(
+                "-fx-background: " + BACKGROUND + ";" +
+                "-fx-background-color: " + BACKGROUND + ";" +
+                "-fx-border-color: transparent;"
+        );
+
+        return scrollPane;
+    }
+
+    // HEADER
+
+    private VBox createHeader() {
+
+        Label eyebrow = new Label("YOUR DIGITAL ENVIRONMENT");
+
+        eyebrow.setStyle(
+                "-fx-text-fill: " + ACCENT + ";" +
+                "-fx-font-size: 10px;" +
                 "-fx-font-weight: bold;" +
-                "-fx-text-fill: #F5F5F7;"
+                "-fx-letter-spacing: 2px;"
+        );
+
+        Label title = new Label("Storage overview");
+
+        title.setStyle(
+                "-fx-text-fill: " + PRIMARY + ";" +
+                "-fx-font-size: 31px;" +
+                "-fx-font-weight: bold;"
         );
 
         Label subtitle = new Label(
-                "Here's an overview of your digital storage."
+                "A clearer picture of your digital space."
         );
 
         subtitle.setStyle(
-                "-fx-font-size: 13px;" +
-                "-fx-text-fill: #A1A1AA;"
+                "-fx-text-fill: " + SECONDARY + ";" +
+                "-fx-font-size: 13px;"
         );
 
-        VBox header = new VBox(7, heading, subtitle);
+        return new VBox(8, eyebrow, title, subtitle);
+    }
 
-        // 2. Prepare dashboard values
-        String totalFiles = "—";
-        String totalStorage = "—";
-        String duplicateFiles = "—";
-        String issuesDetected = "—";
+    // HERO SECTION
 
-        String activityMessage =
-                "No recent scans yet. Scan a folder to get started.";
+    private VBox createHeroSection(ScanResult scanResult) {
 
-        // 3. Populate values from the latest scan
+        VBox hero = new VBox(17);
+
+        hero.setPadding(new Insets(25, 27, 25, 27));
+
+        hero.setStyle(
+                "-fx-background-color: linear-gradient(to bottom right, #20223B, #151A2A);" +
+                "-fx-background-radius: 17px;" +
+                "-fx-border-color: #383858;" +
+                "-fx-border-radius: 17px;"
+        );
+
+        HBox topRow = new HBox();
+        topRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox titleArea = new VBox(7);
+
+        Label eyebrow = new Label("STORAGE INTELLIGENCE");
+
+        eyebrow.setStyle(
+                "-fx-text-fill: #B3A9FF;" +
+                "-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1.8px;"
+        );
+
+        Label title = new Label(
+                scanResult == null
+                        ? "Your digital space starts here."
+                        : "Your storage, understood."
+        );
+
+        title.setWrapText(true);
+
+        title.setStyle(
+                "-fx-text-fill: white;" +
+                "-fx-font-size: 21px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        Label description = new Label(
+                scanResult == null
+                        ? "Run your first scan to discover files, duplicates and storage patterns."
+                        : "Your latest scan has mapped your accessible files and storage patterns."
+        );
+
+        description.setWrapText(true);
+
+        description.setStyle(
+                "-fx-text-fill: #A9AEC2;" +
+                "-fx-font-size: 12px;"
+        );
+
+        titleArea.getChildren().addAll(eyebrow, title, description);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        VBox status = createStatusIndicator(scanResult);
+
+        topRow.getChildren().addAll(titleArea, spacer, status);
+
+        hero.getChildren().add(topRow);
+
         if (scanResult != null) {
 
-            totalFiles = String.valueOf(
-                    scanResult.getTotalFiles()
+            HBox quickStats = new HBox(30);
+
+            quickStats.getChildren().addAll(
+                    createHeroStat(
+                            "FILES ANALYSED",
+                            String.valueOf(scanResult.getTotalFiles())
+                    ),
+                    createHeroStat(
+                            "FOLDERS DISCOVERED",
+                            String.valueOf(scanResult.getTotalFolders())
+                    ),
+                    createHeroStat(
+                            "STORAGE INDEXED",
+                            formatStorage(scanResult.getTotalStorage())
+                    )
             );
 
-            totalStorage = formatStorage(
-                    scanResult.getTotalStorage()
-            );
+            hero.getChildren().add(quickStats);
+        }
 
-            duplicateFiles = String.valueOf(
-                    scanResult.getDuplicateFiles()
-            );
+        return hero;
+    }
+
+    private VBox createStatusIndicator(ScanResult scanResult) {
+
+        boolean hasScan = scanResult != null;
+
+        String statusText = hasScan
+                ? String.valueOf(scanResult.getScanStatus())
+                : "AWAITING FIRST SCAN";
+
+        Label dot = new Label("●");
+
+        dot.setStyle(
+                "-fx-text-fill: " +
+                (hasScan ? "#55D6A0" : "#E6B65C") +
+                ";-fx-font-size: 9px;"
+        );
+
+        Label text = new Label(statusText);
+
+        text.setStyle(
+                "-fx-text-fill: " +
+                (hasScan ? "#A9E5C8" : "#E6C98D") +
+                ";-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        HBox indicator = new HBox(8, dot, text);
+
+        indicator.setAlignment(Pos.CENTER);
+        indicator.setPadding(new Insets(9, 12, 9, 12));
+
+        indicator.setStyle(
+                "-fx-background-color: " +
+                (hasScan ? "#19332D" : "#38301F") +
+                ";-fx-background-radius: 20px;"
+        );
+
+        VBox wrapper = new VBox(indicator);
+        wrapper.setAlignment(Pos.TOP_RIGHT);
+
+        return wrapper;
+    }
+
+    private VBox createHeroStat(String title, String value) {
+
+        Label titleLabel = new Label(title);
+
+        titleLabel.setStyle(
+                "-fx-text-fill: #858CA5;" +
+                "-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        Label valueLabel = new Label(value);
+
+        valueLabel.setStyle(
+                "-fx-text-fill: #F5F5FF;" +
+                "-fx-font-size: 16px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        return new VBox(7, titleLabel, valueLabel);
+    }
+
+    // SUMMARY CARDS
+
+    private GridPane createSummaryGrid(ScanResult scanResult) {
+
+        GridPane grid = new GridPane();
+
+        grid.setHgap(13);
+        grid.setVgap(13);
+
+        for (int i = 0; i < 4; i++) {
+
+            ColumnConstraints column = new ColumnConstraints();
+
+            column.setPercentWidth(25);
+            column.setHgrow(Priority.ALWAYS);
+
+            grid.getColumnConstraints().add(column);
+        }
+
+        String files = "—";
+        String storage = "—";
+        String duplicates = "—";
+        String issues = "—";
+
+        if (scanResult != null) {
+
+            files = String.valueOf(scanResult.getTotalFiles());
+
+            storage = formatStorage(scanResult.getTotalStorage());
+
+            duplicates = String.valueOf(scanResult.getDuplicateFiles());
 
             int totalIssues =
                     scanResult.getDuplicateFiles()
@@ -87,357 +344,152 @@ public class OverviewView {
                     + scanResult.getHiddenFiles()
                     + scanResult.getMismatchedFiles();
 
-            issuesDetected = String.valueOf(totalIssues);
-
-            activityMessage =
-                    "Latest scan: " + scanResult.getScanStatus()
-                    + " | Files: " + scanResult.getTotalFiles()
-                    + " | Folders: " + scanResult.getTotalFolders()
-                    + " | Errors: " + scanResult.getScanErrorsCount();
+            issues = String.valueOf(totalIssues);
         }
 
-        // 4. Summary cards
-        GridPane summaryGrid = new GridPane();
+        grid.add(createSummaryCard(
+                "01", "Total files", files,
+                "Files analysed", "#8D83FF"
+        ), 0, 0);
 
-        summaryGrid.setHgap(16);
-        summaryGrid.setVgap(16);
+        grid.add(createSummaryCard(
+                "02", "Storage indexed", storage,
+                "Space occupied", "#48C5B1"
+        ), 1, 0);
 
-        summaryGrid.add(
-                createSummaryCard(
-                        "Total Files",
-                        totalFiles,
-                        "Files analysed"
-                ), 0, 0
-        );
+        grid.add(createSummaryCard(
+                "03", "Duplicate files", duplicates,
+                "Repeated content", "#E8A96B"
+        ), 2, 0);
 
-        summaryGrid.add(
-                createSummaryCard(
-                        "Total Storage",
-                        totalStorage,
-                        "Space occupied"
-                ), 1, 0
-        );
+        grid.add(createSummaryCard(
+                "04", "Issues detected", issues,
+                "Total issue findings", "#E47FA9"
+        ), 3, 0);
 
-        summaryGrid.add(
-                createSummaryCard(
-                        "Duplicate Files",
-                        duplicateFiles,
-                        "Repeated content"
-                ), 0, 1
-        );
-
-        summaryGrid.add(
-                createSummaryCard(
-                        "Issues Detected",
-                        issuesDetected,
-                        "Total issue findings"
-                ), 1, 1
-        );
-
-        // 5. Analytics section
-        Label analyticsHeading = new Label("Storage Analytics");
-
-        analyticsHeading.setStyle(
-                "-fx-font-size: 18px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #F5F5F7;"
-        );
-
-        HBox analyticsCards = new HBox(
-                16,
-                createStorageAnalyticsCard(scanResult),
-                createFileDistributionCard(scanResult)
-        );
-
-        HBox.setHgrow(
-                analyticsCards.getChildren().get(0),
-                Priority.ALWAYS
-        );
-
-        HBox.setHgrow(
-                analyticsCards.getChildren().get(1),
-                Priority.ALWAYS
-        );
-
-        // 6. Top 10 largest files section
-        Label largestFilesHeading = new Label(
-                "Top 10 Largest Files"
-        );
-
-        largestFilesHeading.setStyle(
-                "-fx-font-size: 18px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #F5F5F7;"
-        );
-
-        VBox largestFilesCard = createLargestFilesCard(scanResult);
-
-        // 7. Recent activity section
-        Label activityHeading = new Label("Recent Activity");
-
-        activityHeading.setStyle(
-                "-fx-font-size: 18px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #F5F5F7;"
-        );
-
-        Label activityLabel = new Label(activityMessage);
-
-        activityLabel.setWrapText(true);
-
-        activityLabel.setStyle(
-                "-fx-font-size: 13px;" +
-                "-fx-text-fill: #A1A1AA;"
-        );
-
-        VBox activityCard = new VBox(
-                12,
-                activityLabel
-        );
-
-        activityCard.setPadding(new Insets(20));
-
-        activityCard.setStyle(
-                "-fx-background-color: #24242D;" +
-                "-fx-background-radius: 14px;"
-        );
-
-        // 8. Arrange all dashboard sections
-        VBox dashboardContent = new VBox(
-                25,
-                header,
-                summaryGrid,
-                analyticsHeading,
-                analyticsCards,
-                largestFilesHeading,
-                largestFilesCard,
-                activityHeading,
-                activityCard
-        );
-
-        dashboardContent.setPadding(new Insets(32));
-
-        dashboardContent.setStyle(
-                "-fx-background-color: #17171F;"
-        );
-
-        // 9. Create a scrollable dashboard
-        ScrollPane scrollPane = new ScrollPane();
-
-        scrollPane.setContent(dashboardContent);
-        scrollPane.setFitToWidth(true);
-
-        scrollPane.setVbarPolicy(
-                ScrollPane.ScrollBarPolicy.AS_NEEDED
-        );
-
-        scrollPane.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
-        );
-
-        scrollPane.setPannable(true);
-
-        scrollPane.setStyle(
-                "-fx-background: #17171F;" +
-                "-fx-background-color: #17171F;"
-        );
-
-        return scrollPane;
+        return grid;
     }
 
-    // 10. Creates the Top 10 Largest Files card
-    private VBox createLargestFilesCard(ScanResult scanResult) {
+    private VBox createSummaryCard(
+            String number,
+            String title,
+            String value,
+            String description,
+            String accent
+    ) {
 
-        VBox cardContent = new VBox(12);
+        Label index = new Label(number);
 
-        if (scanResult == null || scanResult.getFiles().isEmpty()) {
+        index.setStyle(
+                "-fx-text-fill: " + accent + ";" +
+                "-fx-font-size: 10px;" +
+                "-fx-font-weight: bold;"
+        );
 
-            Label emptyLabel = new Label(
-                    "Your largest files will appear here after scanning."
-            );
+        Label titleLabel = new Label(title);
 
-            emptyLabel.setWrapText(true);
+        titleLabel.setStyle(
+                "-fx-text-fill: " + SECONDARY + ";" +
+                "-fx-font-size: 11px;"
+        );
 
-            emptyLabel.setStyle(
-                    "-fx-font-size: 12px;" +
-                    "-fx-text-fill: #A1A1AA;"
-            );
+        Label valueLabel = new Label(value);
 
-            cardContent.getChildren().add(emptyLabel);
+        valueLabel.setStyle(
+                "-fx-text-fill: " + PRIMARY + ";" +
+                "-fx-font-size: 23px;" +
+                "-fx-font-weight: bold;"
+        );
 
-        } else {
+        valueLabel.setMaxWidth(Double.MAX_VALUE);
 
-            List<FileDetail> largestFiles =
-                    scanResult.getTopLargestFiles();
+        Label descriptionLabel = new Label(description);
 
-            // Column headings
-            Label nameHeading = createTableHeading("File Name");
-            Label pathHeading = createTableHeading("Location");
-            Label sizeHeading = createTableHeading("Size");
-
-            HBox headingRow = new HBox(
-                    15,
-                    nameHeading,
-                    pathHeading,
-                    sizeHeading
-            );
-
-            headingRow.setAlignment(Pos.CENTER_LEFT);
-
-            HBox.setHgrow(nameHeading, Priority.SOMETIMES);
-            HBox.setHgrow(pathHeading, Priority.ALWAYS);
-
-            sizeHeading.setMinWidth(100);
-            sizeHeading.setAlignment(Pos.CENTER_RIGHT);
-
-            cardContent.getChildren().add(headingRow);
-
-            // Add a row for each large file
-            for (FileDetail file : largestFiles) {
-
-                String fileName = file.getPath()
-                        .getFileName()
-                        .toString();
-
-                Label nameLabel = new Label(fileName);
-
-                nameLabel.setStyle(
-                        "-fx-font-size: 12px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #F5F5F7;"
-                );
-
-                nameLabel.setMaxWidth(Double.MAX_VALUE);
-                nameLabel.setEllipsisString("...");
-
-                Label pathLabel = new Label(
-                        file.getPath().toString()
-                );
-
-                pathLabel.setStyle(
-                        "-fx-font-size: 11px;" +
-                        "-fx-text-fill: #A1A1AA;"
-                );
-
-                pathLabel.setMaxWidth(Double.MAX_VALUE);
-                pathLabel.setEllipsisString("...");
-
-                Label sizeLabel = new Label(
-                        formatStorage(file.getSizeInBytes())
-                );
-
-                sizeLabel.setStyle(
-                        "-fx-font-size: 12px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #7C8CFF;"
-                );
-
-                sizeLabel.setMinWidth(100);
-                sizeLabel.setAlignment(Pos.CENTER_RIGHT);
-
-                HBox fileRow = new HBox(
-                        15,
-                        nameLabel,
-                        pathLabel,
-                        sizeLabel
-                );
-
-                fileRow.setAlignment(Pos.CENTER_LEFT);
-
-                HBox.setHgrow(nameLabel, Priority.SOMETIMES);
-                HBox.setHgrow(pathLabel, Priority.ALWAYS);
-
-                VBox rowContainer = new VBox(
-                        8,
-                        fileRow
-                );
-
-                rowContainer.setPadding(
-                        new Insets(10, 0, 10, 0)
-                );
-
-                rowContainer.setStyle(
-                        "-fx-border-color: transparent transparent #353540 transparent;"
-                );
-
-                cardContent.getChildren().add(rowContainer);
-            }
-        }
+        descriptionLabel.setStyle(
+                "-fx-text-fill: #727B90;" +
+                "-fx-font-size: 10px;"
+        );
 
         VBox card = new VBox(
-                15,
-                cardContent
+                10,
+                index,
+                titleLabel,
+                valueLabel,
+                descriptionLabel
         );
 
-        card.setPadding(new Insets(20));
+        card.setPadding(new Insets(17));
+        card.setMinHeight(145);
+        card.setMaxWidth(Double.MAX_VALUE);
 
         card.setStyle(
-                "-fx-background-color: #24242D;" +
+                "-fx-background-color: " + SURFACE + ";" +
                 "-fx-background-radius: 14px;" +
-                "-fx-border-color: #353540;" +
+                "-fx-border-color: " + BORDER + ";" +
                 "-fx-border-radius: 14px;"
         );
+
+        GridPane.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
-    // Creates consistent table headings
-    private Label createTableHeading(String text) {
+    // SECTION HEADINGS
 
-        Label label = new Label(text);
+    private VBox createSectionHeading(String title, String subtitle) {
 
-        label.setStyle(
-                "-fx-font-size: 11px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #8B8B98;"
-        );
-
-        return label;
-    }
-
-    // 11. Storage by Category donut chart
-    private VBox createStorageAnalyticsCard(ScanResult scanResult) {
-
-        Label titleLabel = new Label("Storage by Category");
+        Label titleLabel = new Label(title);
 
         titleLabel.setStyle(
-                "-fx-font-size: 14px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #FFFFFF;"
+                "-fx-text-fill: " + PRIMARY + ";" +
+                "-fx-font-size: 19px;" +
+                "-fx-font-weight: bold;"
         );
 
-        VBox cardContent = new VBox(15);
-        cardContent.setAlignment(Pos.CENTER_LEFT);
+        Label subtitleLabel = new Label(subtitle);
+
+        subtitleLabel.setStyle(
+                "-fx-text-fill: " + SECONDARY + ";" +
+                "-fx-font-size: 11px;"
+        );
+
+        return new VBox(5, titleLabel, subtitleLabel);
+    }
+
+    // STORAGE CATEGORY DONUT CHART
+
+    private VBox createStorageAnalyticsCard(ScanResult scanResult) {
+
+        VBox content = new VBox(15);
+
+        Label title = createCardTitle("Storage by category");
 
         if (scanResult == null
                 || scanResult.getCategoryStorage().isEmpty()) {
 
-            Label emptyLabel = new Label(
-                    "Your category storage chart will appear here after scanning."
+            content.getChildren().add(
+                    createEmptyMessage(
+                            "Category analytics will appear after your first scan."
+                    )
             );
-
-            emptyLabel.setWrapText(true);
-
-            emptyLabel.setStyle(
-                    "-fx-font-size: 12px;" +
-                    "-fx-text-fill: #A1A1AA;"
-            );
-
-            cardContent.getChildren().add(emptyLabel);
 
         } else {
 
             Map<String, Long> categoryStorage =
                     scanResult.getCategoryStorage();
 
-            List<String> chartColors = List.of(
-                    "#7C8CFF",
-                    "#45C4B0",
-                    "#F5B85C",
-                    "#E879A9",
-                    "#A78BFA",
-                    "#65A7E8",
-                    "#F08065"
+            List<Map.Entry<String, Long>> sortedCategories =
+                    categoryStorage.entrySet()
+                            .stream()
+                            .filter(entry -> entry.getValue() > 0)
+                            .sorted(Map.Entry.comparingByValue(
+                                    Comparator.reverseOrder()
+                            ))
+                            .toList();
+
+            List<String> colors = List.of(
+                    "#8D83FF", "#48C5B1", "#E8A96B",
+                    "#E47FA9", "#76A9EC", "#B18BE8", "#6CC6A0"
             );
 
             PieChart pieChart = new PieChart();
@@ -447,46 +499,26 @@ public class OverviewView {
             pieChart.setAnimated(false);
             pieChart.setClockwise(false);
             pieChart.setStartAngle(90);
+            pieChart.setPrefSize(250, 230);
+            pieChart.setMinSize(200, 210);
 
-            pieChart.setPrefSize(300, 250);
-            pieChart.setMinSize(280, 220);
+            pieChart.setStyle("-fx-background-color: transparent;");
 
-            pieChart.setStyle(
-                    "-fx-background-color: transparent;"
-            );
+            VBox legend = new VBox(12);
 
-            VBox legend = new VBox(13);
+            long total = 0;
+            int index = 0;
 
-            long categoryTotal = 0;
-            int colorIndex = 0;
-
-            List<Map.Entry<String, Long>> sortedCategories =
-                    categoryStorage.entrySet()
-                            .stream()
-                            .filter(entry -> entry.getValue() > 0)
-                            .sorted(
-                                    Map.Entry.comparingByValue(
-                                            Comparator.reverseOrder()
-                                    )
-                            )
-                            .toList();
-
-            for (Map.Entry<String, Long> entry :
-                    sortedCategories) {
+            for (Map.Entry<String, Long> entry : sortedCategories) {
 
                 String category = entry.getKey();
-                long storage = entry.getValue();
+                long size = entry.getValue();
 
-                categoryTotal += storage;
+                total += size;
 
-                String color = chartColors.get(
-                        colorIndex % chartColors.size()
-                );
+                String color = colors.get(index % colors.size());
 
-                PieChart.Data slice = new PieChart.Data(
-                        category,
-                        storage
-                );
+                PieChart.Data slice = new PieChart.Data(category, size);
 
                 slice.nodeProperty().addListener(
                         (observable, oldNode, newNode) -> {
@@ -501,245 +533,159 @@ public class OverviewView {
 
                 pieChart.getData().add(slice);
 
-                Circle colorDot = new Circle(
-                        5,
-                        Color.web(color)
-                );
+                Circle dot = new Circle(4.5, Color.web(color));
 
                 Label categoryLabel = new Label(category);
 
                 categoryLabel.setStyle(
-                        "-fx-font-size: 12px;" +
-                        "-fx-text-fill: #D4D4DC;"
+                        "-fx-text-fill: #CDD2DF;" +
+                        "-fx-font-size: 11px;"
                 );
 
-                Label storageLabel = new Label(
-                        formatStorage(storage)
+                Label sizeLabel = new Label(formatStorage(size));
+
+                sizeLabel.setStyle(
+                        "-fx-text-fill: #9299AB;" +
+                        "-fx-font-size: 10px;"
                 );
 
-                storageLabel.setStyle(
-                        "-fx-font-size: 12px;" +
-                        "-fx-text-fill: #A1A1AA;"
+                Region spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+
+                HBox item = new HBox(
+                        8, dot, categoryLabel, spacer, sizeLabel
                 );
 
-                HBox legendItem = new HBox(
-                        9,
-                        colorDot,
-                        categoryLabel,
-                        storageLabel
-                );
+                item.setAlignment(Pos.CENTER_LEFT);
+                legend.getChildren().add(item);
 
-                legendItem.setAlignment(Pos.CENTER_LEFT);
-
-                legend.getChildren().add(legendItem);
-
-                colorIndex++;
+                index++;
             }
 
-            Circle donutHole = new Circle(
-                    57,
-                    Color.web("#24242D")
+            Circle hole = new Circle(49, Color.web(SURFACE));
+            hole.setStroke(Color.web(BORDER));
+
+            Label totalTitle = new Label("TOTAL");
+
+            totalTitle.setStyle(
+                    "-fx-text-fill: " + SECONDARY + ";" +
+                    "-fx-font-size: 9px;" +
+                    "-fx-font-weight: bold;"
             );
 
-            donutHole.setStroke(
-                    Color.web("#353540")
-            );
-
-            Label totalLabel = new Label("TOTAL");
-
-            totalLabel.setStyle(
-                    "-fx-font-size: 10px;" +
-                    "-fx-text-fill: #A1A1AA;"
-            );
-
-            Label totalValue = new Label(
-                    formatStorage(categoryTotal)
-            );
+            Label totalValue = new Label(formatStorage(total));
 
             totalValue.setStyle(
-                    "-fx-font-size: 16px;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-text-fill: #FFFFFF;"
+                    "-fx-text-fill: white;" +
+                    "-fx-font-size: 14px;" +
+                    "-fx-font-weight: bold;"
             );
 
-            VBox centerLabels = new VBox(
-                    5,
-                    totalLabel,
-                    totalValue
-            );
-
+            VBox centerLabels = new VBox(5, totalTitle, totalValue);
             centerLabels.setAlignment(Pos.CENTER);
 
-            StackPane centerContent = new StackPane(
-                    donutHole,
-                    centerLabels
-            );
+            StackPane center = new StackPane(hole, centerLabels);
+            StackPane chart = new StackPane(pieChart, center);
 
-            StackPane donutContainer = new StackPane(
-                    pieChart,
-                    centerContent
-            );
+            chart.setAlignment(Pos.CENTER);
 
-            donutContainer.setAlignment(Pos.CENTER);
+            HBox chartLayout = new HBox(10, chart, legend);
+            chartLayout.setAlignment(Pos.CENTER_LEFT);
 
-            HBox chartAndLegend = new HBox(
-                    20,
-                    donutContainer,
-                    legend
-            );
+            HBox.setHgrow(legend, Priority.ALWAYS);
 
-            chartAndLegend.setAlignment(Pos.CENTER_LEFT);
-
-            cardContent.getChildren().add(chartAndLegend);
+            content.getChildren().add(chartLayout);
         }
 
-        VBox card = new VBox(
-                15,
-                titleLabel,
-                cardContent
-        );
-
-        card.setPadding(new Insets(20));
-
-        card.setPrefHeight(370);
-        card.setMinHeight(350);
-
-        card.setStyle(
-                "-fx-background-color: #24242D;" +
-                "-fx-background-radius: 14px;" +
-                "-fx-border-color: #353540;" +
-                "-fx-border-radius: 14px;"
-        );
-
-        HBox.setHgrow(card, Priority.ALWAYS);
-
-        return card;
+        return createAnalyticsCard(title, content);
     }
 
-    // 12. File Distribution horizontal bar chart
+    // FILE DISTRIBUTION CHART
+
     private VBox createFileDistributionCard(ScanResult scanResult) {
 
-        Label titleLabel = new Label("File Distribution");
+        VBox content = new VBox(15);
 
-        titleLabel.setStyle(
-                "-fx-font-size: 14px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #FFFFFF;"
-        );
-
-        VBox cardContent = new VBox(15);
+        Label title = createCardTitle("File distribution");
 
         if (scanResult == null
                 || scanResult.getFileTypeCounts().isEmpty()) {
 
-            Label emptyLabel = new Label(
-                    "Your file distribution chart will appear here after scanning."
+            content.getChildren().add(
+                    createEmptyMessage(
+                            "Your file type breakdown will appear after scanning."
+                    )
             );
-
-            emptyLabel.setWrapText(true);
-
-            emptyLabel.setStyle(
-                    "-fx-font-size: 12px;" +
-                    "-fx-text-fill: #A1A1AA;"
-            );
-
-            cardContent.getChildren().add(emptyLabel);
 
         } else {
 
             Map<String, Integer> fileTypeCounts =
                     scanResult.getFileTypeCounts();
 
-            List<Map.Entry<String, Integer>> sortedFileTypes =
+            List<Map.Entry<String, Integer>> sortedTypes =
                     fileTypeCounts.entrySet()
                             .stream()
                             .filter(entry -> entry.getValue() > 0)
-                            .sorted(
-                                    Map.Entry.comparingByValue(
-                                            Comparator.reverseOrder()
-                                    )
-                            )
+                            .sorted(Map.Entry.comparingByValue(
+                                    Comparator.reverseOrder()
+                            ))
+                            .limit(8)
                             .toList();
 
             NumberAxis numberAxis = new NumberAxis();
 
-            numberAxis.setLabel("Number of Files");
             numberAxis.setForceZeroInRange(true);
-
-            numberAxis.setTickLabelFill(
-                    Color.web("#A1A1AA")
-            );
+            numberAxis.setTickLabelFill(Color.web(SECONDARY));
 
             numberAxis.setStyle(
-                    "-fx-tick-label-fill: #A1A1AA;" +
-                    "-fx-axis-label-fill: #D4D4DC;"
+                    "-fx-tick-label-fill: #9299AB;" +
+                    "-fx-axis-label-fill: #9299AB;"
             );
 
             CategoryAxis categoryAxis = new CategoryAxis();
 
-            categoryAxis.setLabel("File Type");
-
-            categoryAxis.setTickLabelFill(
-                    Color.web("#A1A1AA")
-            );
+            categoryAxis.setTickLabelFill(Color.web(SECONDARY));
 
             categoryAxis.setStyle(
-                    "-fx-tick-label-fill: #A1A1AA;" +
-                    "-fx-axis-label-fill: #D4D4DC;"
+                    "-fx-tick-label-fill: #9299AB;"
             );
 
-            BarChart<Number, String> barChart =
-                    new BarChart<>(
-                            numberAxis,
-                            categoryAxis
-                    );
+            BarChart<Number, String> chart =
+                    new BarChart<>(numberAxis, categoryAxis);
 
-            barChart.setLegendVisible(false);
-            barChart.setAnimated(false);
+            chart.setLegendVisible(false);
+            chart.setAnimated(false);
+            chart.setHorizontalGridLinesVisible(true);
+            chart.setVerticalGridLinesVisible(false);
+            chart.setBarGap(5);
+            chart.setCategoryGap(11);
+            chart.setPrefHeight(260);
+            chart.setMinHeight(240);
 
-            barChart.setHorizontalGridLinesVisible(true);
-            barChart.setVerticalGridLinesVisible(false);
-
-            barChart.setBarGap(5);
-            barChart.setCategoryGap(12);
-
-            barChart.setPrefSize(450, 260);
-            barChart.setMinHeight(250);
-
-            barChart.setStyle(
+            chart.setStyle(
                     "-fx-background-color: transparent;" +
-                    "-fx-padding: 8px;"
+                    "-fx-padding: 4px;"
             );
 
             XYChart.Series<Number, String> series =
                     new XYChart.Series<>();
 
-            List<String> barColors = List.of(
-                    "#7C8CFF",
-                    "#45C4B0",
-                    "#F5B85C",
-                    "#E879A9",
-                    "#A78BFA",
-                    "#65A7E8",
-                    "#F08065"
+            List<String> colors = List.of(
+                    "#8D83FF", "#48C5B1", "#E8A96B",
+                    "#E47FA9", "#76A9EC", "#B18BE8",
+                    "#6CC6A0", "#D28A73"
             );
 
-            int colorIndex = 0;
+            int index = 0;
 
-            for (Map.Entry<String, Integer> entry :
-                    sortedFileTypes) {
+            for (Map.Entry<String, Integer> entry : sortedTypes) {
 
-                String fileType = entry.getKey();
-                int count = entry.getValue();
-
-                String color = barColors.get(
-                        colorIndex % barColors.size()
-                );
+                String color = colors.get(index % colors.size());
 
                 XYChart.Data<Number, String> data =
                         new XYChart.Data<>(
-                                count,
-                                fileType
+                                entry.getValue(),
+                                entry.getKey()
                         );
 
                 data.nodeProperty().addListener(
@@ -754,70 +700,59 @@ public class OverviewView {
                 );
 
                 series.getData().add(data);
-
-                colorIndex++;
+                index++;
             }
 
-            barChart.getData().add(series);
+            chart.getData().add(series);
 
             Platform.runLater(() -> {
 
-                Node plotBackground =
-                        barChart.lookup(".chart-plot-background");
+                Node plot = chart.lookup(".chart-plot-background");
 
-                if (plotBackground != null) {
-                    plotBackground.setStyle(
-                            "-fx-background-color: #1E1E28;"
+                if (plot != null) {
+                    plot.setStyle(
+                            "-fx-background-color: transparent;"
+                    );
+                }
+
+                for (Node axis : chart.lookupAll(".axis")) {
+                    axis.setStyle(
+                            "-fx-tick-label-fill: #9299AB;" +
+                            "-fx-tick-mark-stroke: #555D70;"
                     );
                 }
 
                 for (Node gridLine :
-                        barChart.lookupAll(".chart-horizontal-grid-lines")) {
+                        chart.lookupAll(".chart-horizontal-grid-lines")) {
 
                     gridLine.setStyle(
-                            "-fx-stroke: #383844;" +
-                            "-fx-stroke-dash-array: 3 3;"
-                    );
-                }
-
-                for (Node gridLine :
-                        barChart.lookupAll(".chart-vertical-grid-lines")) {
-
-                    gridLine.setStyle(
-                            "-fx-stroke: #383844;"
-                    );
-                }
-
-                for (Node axisLine :
-                        barChart.lookupAll(".axis")) {
-
-                    axisLine.setStyle(
-                            "-fx-tick-label-fill: #A1A1AA;" +
-                            "-fx-tick-mark-stroke: #555562;" +
-                            "-fx-minor-tick-visible: false;"
+                            "-fx-stroke: #303749;" +
+                            "-fx-stroke-dash-array: 3 4;"
                     );
                 }
             });
 
-            cardContent.getChildren().add(barChart);
+            content.getChildren().add(chart);
         }
 
-        VBox card = new VBox(
-                15,
-                titleLabel,
-                cardContent
-        );
+        return createAnalyticsCard(title, content);
+    }
 
-        card.setPadding(new Insets(20));
+    // ANALYTICS CARD
 
-        card.setPrefHeight(370);
-        card.setMinHeight(350);
+    private VBox createAnalyticsCard(Label title, VBox content) {
+
+        VBox card = new VBox(19, title, content);
+
+        card.setPadding(new Insets(21));
+        card.setMinHeight(335);
+        card.setPrefHeight(355);
 
         card.setStyle(
-                "-fx-background-color: #24242D;" +
-                "-fx-background-radius: 14px;" +
-                "-fx-border-color: #353540;" +
-                "-fx-border-radius: 14px;"
+                "-fx-background-color: " + SURFACE + ";" +
+                "-fx-background-radius: 15px;" +
+                "-fx-border-color: " + BORDER + ";" +
+                "-fx-border-radius: 15px;"
         );
 
         HBox.setHgrow(card, Priority.ALWAYS);
@@ -825,7 +760,255 @@ public class OverviewView {
         return card;
     }
 
-    // 13. Converts bytes into a readable storage format
+    // LARGEST FILES
+
+    private VBox createLargestFilesCard(ScanResult scanResult) {
+
+        VBox card = new VBox(14);
+
+        card.setPadding(new Insets(20));
+
+        card.setStyle(
+                "-fx-background-color: " + SURFACE + ";" +
+                "-fx-background-radius: 15px;" +
+                "-fx-border-color: " + BORDER + ";" +
+                "-fx-border-radius: 15px;"
+        );
+
+        if (scanResult == null || scanResult.getFiles().isEmpty()) {
+
+            card.getChildren().add(
+                    createEmptyMessage(
+                            "Your largest files will appear here after scanning."
+                    )
+            );
+
+            return card;
+        }
+
+        List<FileDetail> files = scanResult.getTopLargestFiles();
+
+        HBox header = new HBox(15);
+
+        header.setPadding(new Insets(0, 0, 12, 0));
+
+        Label nameHeading = createTableHeading("FILE NAME");
+        Label pathHeading = createTableHeading("LOCATION");
+        Label sizeHeading = createTableHeading("SIZE");
+
+        nameHeading.setPrefWidth(180);
+        pathHeading.setMaxWidth(Double.MAX_VALUE);
+
+        HBox.setHgrow(pathHeading, Priority.ALWAYS);
+
+        sizeHeading.setMinWidth(90);
+        sizeHeading.setAlignment(Pos.CENTER_RIGHT);
+
+        header.getChildren().addAll(
+                nameHeading, pathHeading, sizeHeading
+        );
+
+        card.getChildren().add(header);
+
+        int limit = Math.min(10, files.size());
+
+        for (int i = 0; i < limit; i++) {
+
+            FileDetail file = files.get(i);
+
+            String fileName = file.getPath()
+                    .getFileName()
+                    .toString();
+
+            Label name = new Label(fileName);
+
+            name.setStyle(
+                    "-fx-text-fill: #E9EBF3;" +
+                    "-fx-font-size: 11px;" +
+                    "-fx-font-weight: bold;"
+            );
+
+            name.setMaxWidth(Double.MAX_VALUE);
+            name.setEllipsisString("...");
+
+            Label path = new Label(file.getPath().toString());
+
+            path.setStyle(
+                    "-fx-text-fill: #858DA2;" +
+                    "-fx-font-size: 10px;"
+            );
+
+            path.setMaxWidth(Double.MAX_VALUE);
+            path.setEllipsisString("...");
+
+            Label size = new Label(
+                    formatStorage(file.getSizeInBytes())
+            );
+
+            size.setStyle(
+                    "-fx-text-fill: #A99FFF;" +
+                    "-fx-font-size: 11px;" +
+                    "-fx-font-weight: bold;"
+            );
+
+            size.setMinWidth(90);
+            size.setAlignment(Pos.CENTER_RIGHT);
+
+            HBox row = new HBox(15, name, path, size);
+
+            row.setAlignment(Pos.CENTER_LEFT);
+
+            name.setPrefWidth(180);
+            HBox.setHgrow(path, Priority.ALWAYS);
+
+            row.setPadding(new Insets(11, 0, 11, 0));
+
+            row.setStyle(
+                    "-fx-border-color: transparent transparent #282F40 transparent;"
+            );
+
+            card.getChildren().add(row);
+        }
+
+        return card;
+    }
+
+    // RECENT ACTIVITY
+
+    private VBox createActivityCard(ScanResult scanResult) {
+
+        VBox card = new VBox(15);
+
+        card.setPadding(new Insets(21));
+
+        card.setStyle(
+                "-fx-background-color: " + SURFACE + ";" +
+                "-fx-background-radius: 15px;" +
+                "-fx-border-color: " + BORDER + ";" +
+                "-fx-border-radius: 15px;"
+        );
+
+        if (scanResult == null) {
+
+            card.getChildren().add(
+                    createEmptyMessage(
+                            "No recent scans yet. Visit Scan Center to analyse your storage."
+                    )
+            );
+
+            return card;
+        }
+
+        Label status = new Label(
+                "LATEST SCAN  ·  " + scanResult.getScanStatus()
+        );
+
+        status.setStyle(
+                "-fx-text-fill: #A99FFF;" +
+                "-fx-font-size: 10px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1px;"
+        );
+
+        Label description = new Label(
+                "Your latest storage analysis has been completed with the following results."
+        );
+
+        description.setWrapText(true);
+
+        description.setStyle(
+                "-fx-text-fill: " + SECONDARY + ";" +
+                "-fx-font-size: 12px;"
+        );
+
+        HBox details = new HBox(25);
+
+        details.getChildren().addAll(
+                createActivityStat(
+                        "FILES",
+                        String.valueOf(scanResult.getTotalFiles())
+                ),
+                createActivityStat(
+                        "FOLDERS",
+                        String.valueOf(scanResult.getTotalFolders())
+                ),
+                createActivityStat(
+                        "SCAN ERRORS",
+                        String.valueOf(scanResult.getScanErrorsCount())
+                )
+        );
+
+        card.getChildren().addAll(status, description, details);
+
+        return card;
+    }
+
+    private VBox createActivityStat(String title, String value) {
+
+        Label heading = new Label(title);
+
+        heading.setStyle(
+                "-fx-text-fill: #747E94;" +
+                "-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        Label result = new Label(value);
+
+        result.setStyle(
+                "-fx-text-fill: " + PRIMARY + ";" +
+                "-fx-font-size: 16px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        return new VBox(6, heading, result);
+    }
+
+    // REUSABLE COMPONENTS
+
+    private Label createCardTitle(String text) {
+
+        Label label = new Label(text);
+
+        label.setStyle(
+                "-fx-text-fill: " + PRIMARY + ";" +
+                "-fx-font-size: 14px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        return label;
+    }
+
+    private Label createTableHeading(String text) {
+
+        Label label = new Label(text);
+
+        label.setStyle(
+                "-fx-text-fill: #778198;" +
+                "-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1px;"
+        );
+
+        return label;
+    }
+
+    private Label createEmptyMessage(String message) {
+
+        Label label = new Label(message);
+
+        label.setWrapText(true);
+
+        label.setStyle(
+                "-fx-text-fill: " + SECONDARY + ";" +
+                "-fx-font-size: 11px;"
+        );
+
+        return label;
+    }
+
+    // STORAGE FORMATTING
+
     private String formatStorage(long bytes) {
 
         if (bytes < 1024) {
@@ -840,9 +1023,10 @@ public class OverviewView {
 
         int unitIndex = 0;
 
-        while (size >= 1024 && unitIndex < units.length - 1) {
+        while (size >= 1024
+                && unitIndex < units.length - 1) {
 
-            size = size / 1024;
+            size /= 1024;
             unitIndex++;
         }
 
@@ -851,56 +1035,5 @@ public class OverviewView {
                 size,
                 units[unitIndex]
         );
-    }
-
-    // 14. Creates an individual summary card
-    private VBox createSummaryCard(
-            String title,
-            String value,
-            String description
-    ) {
-
-        Label titleLabel = new Label(title);
-
-        titleLabel.setStyle(
-                "-fx-font-size: 13px;" +
-                "-fx-text-fill: #A1A1AA;"
-        );
-
-        Label valueLabel = new Label(value);
-
-        valueLabel.setStyle(
-                "-fx-font-size: 28px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #FFFFFF;"
-        );
-
-        Label descriptionLabel = new Label(description);
-
-        descriptionLabel.setStyle(
-                "-fx-font-size: 11px;" +
-                "-fx-text-fill: #8B8B98;"
-        );
-
-        VBox card = new VBox(
-                12,
-                titleLabel,
-                valueLabel,
-                descriptionLabel
-        );
-
-        card.setPadding(new Insets(20));
-
-        card.setPrefWidth(250);
-        card.setMinHeight(125);
-
-        card.setStyle(
-                "-fx-background-color: #24242D;" +
-                "-fx-background-radius: 14px;" +
-                "-fx-border-color: #353540;" +
-                "-fx-border-radius: 14px;"
-        );
-
-        return card;
     }
 }

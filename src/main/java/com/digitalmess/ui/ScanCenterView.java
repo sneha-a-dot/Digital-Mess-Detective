@@ -17,7 +17,9 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
@@ -31,21 +33,46 @@ import java.util.function.Consumer;
 
 public class ScanCenterView {
 
-    // Existing single-folder scanning service
+    // ---------------------------------------------------------
+    // THEME
+    // ---------------------------------------------------------
+
+    private static final String BACKGROUND = "#080A13";
+    private static final String SURFACE = "#111522";
+    private static final String SURFACE_LIGHT = "#171D2D";
+    private static final String BORDER = "#273047";
+
+    private static final String PRIMARY = "#8177FF";
+    private static final String TEAL = "#35C9AE";
+    private static final String TEXT = "#F4F5FC";
+    private static final String MUTED = "#929AAF";
+
+    // ---------------------------------------------------------
+    // SERVICES
+    // ---------------------------------------------------------
+
     private final ScanService scanService = new ScanService();
 
-    // Service for scanning common computer folders
     private final ComputerScanService computerScanService =
             new ComputerScanService();
 
-    // Selected folder
+    // ---------------------------------------------------------
+    // STATE
+    // ---------------------------------------------------------
+
     private Path selectedFolder;
 
-    // Sends completed results to MainLayout
     private Consumer<ScanResult> onScanCompleted;
 
-    // UI components
+    private AtomicBoolean cancellationRequested;
+
+    // ---------------------------------------------------------
+    // UI COMPONENTS
+    // ---------------------------------------------------------
+
     private Label folderLabel;
+    private Label folderStatusLabel;
+
     private Label statusLabel;
     private Label resultLabel;
     private Label statusBadge;
@@ -57,22 +84,18 @@ public class ScanCenterView {
     private Button computerScanButton;
     private Button cancelButton;
 
-    // Cancellation flag
-    private AtomicBoolean cancellationRequested;
-
-    // Results grid
     private GridPane resultsGrid;
 
-    // Stores result cards independently of the grid layout
-    private final List<VBox> resultCards = new ArrayList<>();
-
-    // Stores the current number of result columns
-    private int currentColumnCount = 0;
-
-    // Empty-state message
     private Label emptyResultsLabel;
 
-    // Creates the Scan Center screen
+    private final List<VBox> resultCards = new ArrayList<>();
+
+    private int currentColumnCount = 0;
+
+    // ---------------------------------------------------------
+    // MAIN VIEW
+    // ---------------------------------------------------------
+
     public Parent createView(
             Stage primaryStage,
             Consumer<ScanResult> onScanCompleted
@@ -80,99 +103,32 @@ public class ScanCenterView {
 
         this.onScanCompleted = onScanCompleted;
 
-        // 1. Main heading
-        Label heading = new Label("Scan Center");
+        VBox header = createHeader();
 
-        heading.setStyle(
-                "-fx-font-size: 28px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #F5F5F7;"
-        );
-
-        Label subtitle = new Label(
-                "Analyse your computer or select an individual folder."
-        );
-
-        subtitle.setStyle(
-                "-fx-font-size: 13px;" +
-                "-fx-text-fill: #A1A1AA;"
-        );
-
-        VBox header = new VBox(8, heading, subtitle);
-
-        // 2. Folder selection card
         VBox folderCard = createFolderCard(primaryStage);
 
-        // 3. Scan controls
-        FlowPane buttonSection = createScanButtons();
+        VBox scanActions = createScanActions();
 
-        // 4. Progress card
         VBox progressCard = createProgressCard();
 
-        // 5. Results heading
-        Label resultsHeading = new Label("Scan Results");
+        VBox resultsSection = createResultsSection();
 
-        resultsHeading.setStyle(
-                "-fx-font-size: 19px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #F5F5F7;"
-        );
-
-        // 6. Responsive results grid
-        resultsGrid = new GridPane();
-
-        resultsGrid.setHgap(16);
-        resultsGrid.setVgap(16);
-
-        emptyResultsLabel = new Label(
-                "Your scan results will appear here after scanning."
-        );
-
-        emptyResultsLabel.setWrapText(true);
-
-        emptyResultsLabel.setStyle(
-                "-fx-font-size: 13px;" +
-                "-fx-text-fill: #A1A1AA;"
-        );
-
-        resultsGrid.add(emptyResultsLabel, 0, 0);
-
-        // Watch available width and adjust result columns
-        resultsGrid.widthProperty().addListener(
-                (observable, oldWidth, newWidth) -> {
-
-                    if (resultCards.isEmpty()) {
-                        return;
-                    }
-
-                    int columns =
-                            newWidth.doubleValue() < 700 ? 1 : 2;
-
-                    if (columns != currentColumnCount) {
-                        rearrangeResultCards(columns);
-                    }
-                }
-        );
-
-        // 7. Main content
         VBox content = new VBox(
-                24,
+                25,
                 header,
                 folderCard,
-                buttonSection,
+                scanActions,
                 progressCard,
-                resultsHeading,
-                resultsGrid
+                resultsSection
         );
 
-        content.setPadding(new Insets(30));
+        content.setPadding(new Insets(32, 34, 36, 34));
         content.setFillWidth(true);
 
         content.setStyle(
-                "-fx-background-color: #17171F;"
+                "-fx-background-color: " + BACKGROUND + ";"
         );
 
-        // 8. Scrollable screen
         ScrollPane scrollPane = new ScrollPane(content);
 
         scrollPane.setFitToWidth(true);
@@ -186,8 +142,8 @@ public class ScanCenterView {
         );
 
         scrollPane.setStyle(
-                "-fx-background: #17171F;" +
-                "-fx-background-color: #17171F;" +
+                "-fx-background: " + BACKGROUND + ";" +
+                "-fx-background-color: " + BACKGROUND + ";" +
                 "-fx-border-color: transparent;"
         );
 
@@ -198,64 +154,157 @@ public class ScanCenterView {
         return screen;
     }
 
-    // Creates the folder selection card
-    private VBox createFolderCard(Stage primaryStage) {
+    // ---------------------------------------------------------
+    // HEADER
+    // ---------------------------------------------------------
 
-        Label heading = new Label("Scan a Selected Folder");
+    private VBox createHeader() {
 
-        heading.setStyle(
-                "-fx-font-size: 16px;" +
+        Label eyebrow = new Label("STORAGE INTELLIGENCE  /  ANALYSIS");
+
+        eyebrow.setStyle(
+                "-fx-font-size: 10px;" +
                 "-fx-font-weight: bold;" +
-                "-fx-text-fill: #FFFFFF;"
+                "-fx-text-fill: " + PRIMARY + ";" +
+                "-fx-letter-spacing: 1.4px;"
         );
 
-        Label folderIcon = new Label("📁");
+        Label heading = new Label("Scan Center");
+
+        heading.setStyle(
+                "-fx-font-size: 30px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: " + TEXT + ";"
+        );
+
+        Label subtitle = new Label(
+                "Explore your digital environment and understand where your storage goes."
+        );
+
+        subtitle.setWrapText(true);
+
+        subtitle.setStyle(
+                "-fx-font-size: 13px;" +
+                "-fx-text-fill: " + MUTED + ";"
+        );
+
+        VBox header = new VBox(
+                9,
+                eyebrow,
+                heading,
+                subtitle
+        );
+
+        return header;
+    }
+
+    // ---------------------------------------------------------
+    // FOLDER SELECTION
+    // ---------------------------------------------------------
+
+    private VBox createFolderCard(Stage primaryStage) {
+
+        Label sectionLabel = createEyebrow(
+                "SCAN CONFIGURATION"
+        );
+
+        Label heading = new Label("Choose your scan location");
+
+        heading.setStyle(
+                "-fx-font-size: 17px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: " + TEXT + ";"
+        );
+
+        Label description = new Label(
+                "Scan an individual folder or analyse your common computer folders."
+        );
+
+        description.setWrapText(true);
+
+        description.setStyle(
+                "-fx-font-size: 12px;" +
+                "-fx-text-fill: " + MUTED + ";"
+        );
+
+        Label folderIcon = new Label("▣");
 
         folderIcon.setStyle(
-                "-fx-font-size: 25px;"
+                "-fx-font-size: 24px;" +
+                "-fx-text-fill: " + PRIMARY + ";"
         );
 
         folderLabel = new Label("No folder selected");
 
         folderLabel.setWrapText(true);
-        folderLabel.setPrefWidth(300);
-        folderLabel.setMaxWidth(500);
+
+        folderLabel.setMaxWidth(Double.MAX_VALUE);
 
         folderLabel.setStyle(
                 "-fx-font-size: 13px;" +
-                "-fx-text-fill: #A1A1AA;"
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: " + TEXT + ";"
         );
 
-        chooseFolderButton = new Button("Choose Folder");
+        folderStatusLabel = new Label(
+                "Select a folder to enable individual scanning."
+        );
 
-        chooseFolderButton.setStyle(
-                "-fx-background-color: #39394A;" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 12px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 10px;" +
-                "-fx-padding: 12px 18px;" +
-                "-fx-cursor: hand;"
+        folderStatusLabel.setWrapText(true);
+
+        folderStatusLabel.setStyle(
+                "-fx-font-size: 11px;" +
+                "-fx-text-fill: " + MUTED + ";"
+        );
+
+        VBox folderDetails = new VBox(
+                5,
+                folderLabel,
+                folderStatusLabel
+        );
+
+        HBox folderInformation = new HBox(
+                15,
+                folderIcon,
+                folderDetails
+        );
+
+        folderInformation.setAlignment(Pos.CENTER_LEFT);
+
+        HBox.setHgrow(
+                folderDetails,
+                Priority.ALWAYS
+        );
+
+        chooseFolderButton = createButton(
+                "Choose Folder",
+                PRIMARY,
+                "#FFFFFF"
         );
 
         chooseFolderButton.setOnAction(
                 event -> chooseFolder(primaryStage)
         );
 
-        FlowPane folderControls = new FlowPane(
-                14,
-                12,
-                folderIcon,
-                folderLabel,
+        HBox folderSelection = new HBox(
+                18,
+                folderInformation,
                 chooseFolderButton
         );
 
-        folderControls.setAlignment(Pos.CENTER_LEFT);
+        folderSelection.setAlignment(Pos.CENTER_LEFT);
+
+        HBox.setHgrow(
+                folderInformation,
+                Priority.ALWAYS
+        );
 
         VBox card = new VBox(
-                16,
+                11,
+                sectionLabel,
                 heading,
-                folderControls
+                description,
+                folderSelection
         );
 
         card.setPadding(new Insets(24));
@@ -265,58 +314,45 @@ public class ScanCenterView {
         return card;
     }
 
-    // Creates all scanning buttons
-    private FlowPane createScanButtons() {
+    // ---------------------------------------------------------
+    // SCAN ACTIONS
+    // ---------------------------------------------------------
 
-        // Selected folder scan button
-        startScanButton = new Button("Scan Selected Folder");
+    private VBox createScanActions() {
+
+        Label sectionLabel = createEyebrow(
+                "AVAILABLE OPERATIONS"
+        );
+
+        startScanButton = createButton(
+                "Scan Selected Folder",
+                PRIMARY,
+                "#FFFFFF"
+        );
 
         startScanButton.setDisable(true);
-
-        startScanButton.setStyle(
-                "-fx-background-color: #6366F1;" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 13px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 10px;" +
-                "-fx-padding: 13px 20px;" +
-                "-fx-cursor: hand;"
-        );
 
         startScanButton.setOnAction(
                 event -> startScanning(false)
         );
 
-        // Entire computer scan button
-        computerScanButton = new Button("Scan Entire Computer");
-
-        computerScanButton.setStyle(
-                "-fx-background-color: #287D70;" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 13px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 10px;" +
-                "-fx-padding: 13px 20px;" +
-                "-fx-cursor: hand;"
+        computerScanButton = createButton(
+                "Scan Entire Computer",
+                TEAL,
+                "#071A18"
         );
 
         computerScanButton.setOnAction(
                 event -> startScanning(true)
         );
 
-        // Cancellation button
-        cancelButton = new Button("Cancel");
+        cancelButton = createButton(
+                "Cancel Scan",
+                "#30202D",
+                "#F0A4C4"
+        );
 
         cancelButton.setDisable(true);
-
-        cancelButton.setStyle(
-                "-fx-background-color: #29232D;" +
-                "-fx-text-fill: #E879A9;" +
-                "-fx-font-size: 13px;" +
-                "-fx-background-radius: 10px;" +
-                "-fx-padding: 13px 25px;" +
-                "-fx-cursor: hand;"
-        );
 
         cancelButton.setOnAction(
                 event -> requestCancellation()
@@ -332,35 +368,48 @@ public class ScanCenterView {
 
         buttons.setAlignment(Pos.CENTER_LEFT);
 
-        return buttons;
+        VBox section = new VBox(
+                12,
+                sectionLabel,
+                buttons
+        );
+
+        return section;
     }
 
-    // Creates scanning progress card
+    // ---------------------------------------------------------
+    // PROGRESS PANEL
+    // ---------------------------------------------------------
+
     private VBox createProgressCard() {
 
-        Label heading = new Label("Scanning Progress");
+        Label sectionLabel = createEyebrow(
+                "LIVE SYSTEM ACTIVITY"
+        );
+
+        Label heading = new Label("Scanning progress");
 
         heading.setStyle(
-                "-fx-font-size: 16px;" +
+                "-fx-font-size: 17px;" +
                 "-fx-font-weight: bold;" +
-                "-fx-text-fill: #FFFFFF;"
+                "-fx-text-fill: " + TEXT + ";"
         );
 
         statusBadge = new Label("WAITING");
 
-        statusBadge.setStyle(
-                "-fx-background-color: #303044;" +
-                "-fx-text-fill: #A5A5FF;" +
-                "-fx-font-size: 10px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 20px;" +
-                "-fx-padding: 5px 10px;"
+        updateStatusBadge("WAITING");
+
+        Region spacer = new Region();
+
+        HBox.setHgrow(
+                spacer,
+                Priority.ALWAYS
         );
 
-        FlowPane headingRow = new FlowPane(
-                10,
-                8,
+        HBox headingRow = new HBox(
+                12,
                 heading,
+                spacer,
                 statusBadge
         );
 
@@ -369,21 +418,22 @@ public class ScanCenterView {
         progressBar = new ProgressBar(0);
 
         progressBar.setMaxWidth(Double.MAX_VALUE);
-        progressBar.setPrefHeight(10);
+
+        progressBar.setPrefHeight(12);
 
         progressBar.setStyle(
-                "-fx-accent: #7778F5;"
+                "-fx-accent: " + PRIMARY + ";"
         );
 
         statusLabel = new Label(
-                "Choose a scan type to get started."
+                "Choose a scan operation to begin analysing your storage."
         );
 
         statusLabel.setWrapText(true);
 
         statusLabel.setStyle(
                 "-fx-font-size: 12px;" +
-                "-fx-text-fill: #A1A1AA;"
+                "-fx-text-fill: " + MUTED + ";"
         );
 
         resultLabel = new Label("");
@@ -392,11 +442,12 @@ public class ScanCenterView {
 
         resultLabel.setStyle(
                 "-fx-font-size: 12px;" +
-                "-fx-text-fill: #D4D4DC;"
+                "-fx-text-fill: " + TEXT + ";"
         );
 
         VBox card = new VBox(
                 16,
+                sectionLabel,
                 headingRow,
                 progressBar,
                 statusLabel,
@@ -410,7 +461,95 @@ public class ScanCenterView {
         return card;
     }
 
-    // Opens folder selection dialog
+    // ---------------------------------------------------------
+    // RESULTS SECTION
+    // ---------------------------------------------------------
+
+    private VBox createResultsSection() {
+
+        Label sectionLabel = createEyebrow(
+                "ANALYSIS SUMMARY"
+        );
+
+        Label heading = new Label("Scan results");
+
+        heading.setStyle(
+                "-fx-font-size: 21px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: " + TEXT + ";"
+        );
+
+        Label subtitle = new Label(
+                "Your storage insights and scan findings will appear here."
+        );
+
+        subtitle.setWrapText(true);
+
+        subtitle.setStyle(
+                "-fx-font-size: 12px;" +
+                "-fx-text-fill: " + MUTED + ";"
+        );
+
+        resultsGrid = new GridPane();
+
+        resultsGrid.setHgap(15);
+        resultsGrid.setVgap(15);
+
+        emptyResultsLabel = new Label(
+                "No scan results yet. Run your first scan to discover files, folders, and storage usage."
+        );
+
+        emptyResultsLabel.setWrapText(true);
+
+        emptyResultsLabel.setMaxWidth(Double.MAX_VALUE);
+
+        emptyResultsLabel.setStyle(
+                "-fx-font-size: 12px;" +
+                "-fx-text-fill: " + MUTED + ";" +
+                "-fx-background-color: " + SURFACE + ";" +
+                "-fx-background-radius: 12px;" +
+                "-fx-border-color: " + BORDER + ";" +
+                "-fx-border-radius: 12px;" +
+                "-fx-padding: 22px;"
+        );
+
+        resultsGrid.add(
+                emptyResultsLabel,
+                0,
+                0
+        );
+
+        resultsGrid.widthProperty().addListener(
+                (observable, oldWidth, newWidth) -> {
+
+                    if (resultCards.isEmpty()) {
+                        return;
+                    }
+
+                    int columns =
+                            newWidth.doubleValue() < 680 ? 1 : 2;
+
+                    if (columns != currentColumnCount) {
+                        rearrangeResultCards(columns);
+                    }
+                }
+        );
+
+        VBox section = new VBox(
+                10,
+                sectionLabel,
+                heading,
+                subtitle,
+                resultsGrid
+        );
+
+        return section;
+    }
+
+    // ---------------------------------------------------------
+    // FOLDER DIALOG
+    // ---------------------------------------------------------
+
     private void chooseFolder(Stage stage) {
 
         DirectoryChooser directoryChooser =
@@ -431,13 +570,17 @@ public class ScanCenterView {
                     selectedFolder.toString()
             );
 
+            folderStatusLabel.setText(
+                    "Folder selected and ready for analysis."
+            );
+
             startScanButton.setDisable(false);
 
             statusLabel.setText(
-                    "Your folder is ready to scan."
+                    "Your selected folder is ready to scan."
             );
 
-            statusBadge.setText("READY");
+            updateStatusBadge("READY");
 
             resultLabel.setText("");
 
@@ -447,12 +590,16 @@ public class ScanCenterView {
         }
     }
 
-    // Clears old scan result cards
+    // ---------------------------------------------------------
+    // CLEAR OLD RESULTS
+    // ---------------------------------------------------------
+
     private void clearPreviousResults() {
 
         resultCards.clear();
 
         resultsGrid.getChildren().clear();
+
         resultsGrid.getColumnConstraints().clear();
 
         currentColumnCount = 0;
@@ -464,7 +611,10 @@ public class ScanCenterView {
         );
     }
 
-    // Starts either selected-folder or entire-computer scanning
+    // ---------------------------------------------------------
+    // START SCANNING
+    // ---------------------------------------------------------
+
     private void startScanning(boolean scanEntireComputer) {
 
         if (!scanEntireComputer && selectedFolder == null) {
@@ -492,7 +642,6 @@ public class ScanCenterView {
                     );
                 }
 
-                // Shared progress listener for both scan types
                 Consumer<ScanService.ScanProgress> progressListener =
                         progress -> {
 
@@ -538,23 +687,35 @@ public class ScanCenterView {
             }
         };
 
-        // Disable controls while scanning
+        // Disable controls during scanning.
+
         chooseFolderButton.setDisable(true);
+
         startScanButton.setDisable(true);
+
         computerScanButton.setDisable(true);
+
         cancelButton.setDisable(false);
 
-        statusBadge.setText("SCANNING");
+        updateStatusBadge("SCANNING");
 
         resultLabel.setText("");
 
         if (scanEntireComputer) {
 
+            folderStatusLabel.setText(
+                    "Scanning common computer folders."
+            );
+
             statusLabel.setText(
-                    "Preparing to scan your common computer folders..."
+                    "Preparing to scan your computer..."
             );
 
         } else {
+
+            folderStatusLabel.setText(
+                    "Scanning: " + selectedFolder
+            );
 
             statusLabel.setText(
                     "Preparing to scan the selected folder..."
@@ -569,19 +730,20 @@ public class ScanCenterView {
                 scanTask.progressProperty()
         );
 
-        // Successful scan
+        // Successful scan.
+
         scanTask.setOnSucceeded(event -> {
 
             ScanResult result = scanTask.getValue();
 
             statusLabel.textProperty().unbind();
+
             progressBar.progressProperty().unbind();
 
             progressBar.setProgress(1);
 
             displayResults(result);
 
-            // Send result back to MainLayout
             if (onScanCompleted != null) {
                 onScanCompleted.accept(result);
             }
@@ -589,18 +751,20 @@ public class ScanCenterView {
             restoreControls();
         });
 
-        // Failed scan
+        // Failed scan.
+
         scanTask.setOnFailed(event -> {
 
             statusLabel.textProperty().unbind();
+
             progressBar.progressProperty().unbind();
 
             Throwable error = scanTask.getException();
 
-            statusBadge.setText("FAILED");
+            updateStatusBadge("FAILED");
 
             statusLabel.setText(
-                    "Scanning failed."
+                    "Scanning failed. Please review the error below."
             );
 
             resultLabel.setText(
@@ -614,7 +778,6 @@ public class ScanCenterView {
             restoreControls();
         });
 
-        // Run the task on a separate thread
         Thread scanningThread = new Thread(scanTask);
 
         scanningThread.setName(
@@ -628,7 +791,10 @@ public class ScanCenterView {
         scanningThread.start();
     }
 
-    // Requests cancellation
+    // ---------------------------------------------------------
+    // CANCELLATION
+    // ---------------------------------------------------------
+
     private void requestCancellation() {
 
         if (cancellationRequested != null) {
@@ -637,43 +803,52 @@ public class ScanCenterView {
 
             cancelButton.setDisable(true);
 
-            statusBadge.setText("CANCELLING");
+            updateStatusBadge("CANCELLING");
 
             statusLabel.setText(
-                    "Cancellation requested. Finishing current operation..."
+                    "Cancellation requested. Finishing the current operation..."
             );
         }
     }
 
-    // Displays final scan status and results
+    // ---------------------------------------------------------
+    // DISPLAY RESULTS
+    // ---------------------------------------------------------
+
     private void displayResults(ScanResult result) {
 
         switch (result.getScanStatus()) {
 
             case COMPLETED -> {
-                statusBadge.setText("COMPLETED");
+
+                updateStatusBadge("COMPLETED");
 
                 statusLabel.setText(
-                        "Your scan completed successfully!"
+                        "Your scan completed successfully."
                 );
             }
 
             case PARTIALLY_COMPLETED -> {
-                statusBadge.setText("PARTIAL");
+
+                updateStatusBadge("PARTIAL");
 
                 statusLabel.setText(
-                        "Scan partially completed. Some errors occurred."
+                        "Scan partially completed. Some items could not be accessed."
                 );
             }
 
             case FAILED -> {
-                statusBadge.setText("FAILED");
 
-                statusLabel.setText("Scan failed.");
+                updateStatusBadge("FAILED");
+
+                statusLabel.setText(
+                        "Scan failed."
+                );
             }
 
             case CANCELLED -> {
-                statusBadge.setText("CANCELLED");
+
+                updateStatusBadge("CANCELLED");
 
                 statusLabel.setText(
                         "Scan cancelled. Partial results are available."
@@ -683,18 +858,18 @@ public class ScanCenterView {
 
         resultLabel.setText(
                 "Files: " + result.getTotalFiles()
-                        + " | Folders: " + result.getTotalFolders()
-                        + " | Errors: " + result.getScanErrorsCount()
+                        + "   |   Folders: " + result.getTotalFolders()
+                        + "   |   Errors: " + result.getScanErrorsCount()
         );
 
-        // Clear old result cards
         resultCards.clear();
 
         resultCards.add(
                 createMetricCard(
                         "Total Files",
                         String.valueOf(result.getTotalFiles()),
-                        "Files analysed"
+                        "Files analysed",
+                        PRIMARY
                 )
         );
 
@@ -702,7 +877,8 @@ public class ScanCenterView {
                 createMetricCard(
                         "Total Folders",
                         String.valueOf(result.getTotalFolders()),
-                        "Folders analysed"
+                        "Folders analysed",
+                        TEAL
                 )
         );
 
@@ -710,7 +886,8 @@ public class ScanCenterView {
                 createMetricCard(
                         "Storage Used",
                         formatStorage(result.getTotalStorage()),
-                        "Total space occupied"
+                        "Total space occupied",
+                        "#E9B66B"
                 )
         );
 
@@ -718,7 +895,8 @@ public class ScanCenterView {
                 createMetricCard(
                         "Scan Errors",
                         String.valueOf(result.getScanErrorsCount()),
-                        "Errors encountered"
+                        "Access or analysis errors",
+                        "#F080A6"
                 )
         );
 
@@ -726,7 +904,8 @@ public class ScanCenterView {
                 createMetricCard(
                         "Duplicate Files",
                         String.valueOf(result.getDuplicateFiles()),
-                        "Repeated file content"
+                        "Repeated file content",
+                        "#A68BFF"
                 )
         );
 
@@ -734,7 +913,8 @@ public class ScanCenterView {
                 createMetricCard(
                         "Large Files",
                         String.valueOf(result.getLargeFiles()),
-                        "Files at least 1 MB"
+                        "Files at least 1 MB",
+                        "#61B6ED"
                 )
         );
 
@@ -742,7 +922,8 @@ public class ScanCenterView {
                 createMetricCard(
                         "Empty Files",
                         String.valueOf(result.getEmptyFiles()),
-                        "Files containing no data"
+                        "Files containing no data",
+                        "#E6A36D"
                 )
         );
 
@@ -750,17 +931,21 @@ public class ScanCenterView {
                 createMetricCard(
                         "Hidden Files",
                         String.valueOf(result.getHiddenFiles()),
-                        "Hidden files detected"
+                        "Hidden files detected",
+                        "#75C7C0"
                 )
         );
 
         int columns =
-                resultsGrid.getWidth() < 700 ? 1 : 2;
+                resultsGrid.getWidth() < 680 ? 1 : 2;
 
         rearrangeResultCards(columns);
     }
 
-    // Repositions result cards for available width
+    // ---------------------------------------------------------
+    // RESPONSIVE RESULTS GRID
+    // ---------------------------------------------------------
+
     private void rearrangeResultCards(int columns) {
 
         if (resultCards.isEmpty()) {
@@ -778,7 +963,9 @@ public class ScanCenterView {
             ColumnConstraints constraints =
                     new ColumnConstraints();
 
-            constraints.setPercentWidth(100.0 / columns);
+            constraints.setPercentWidth(
+                    100.0 / columns
+            );
 
             constraints.setHgrow(
                     Priority.ALWAYS
@@ -792,6 +979,7 @@ public class ScanCenterView {
         for (int index = 0; index < resultCards.size(); index++) {
 
             int column = index % columns;
+
             int row = index / columns;
 
             VBox card = resultCards.get(index);
@@ -804,26 +992,47 @@ public class ScanCenterView {
         }
     }
 
-    // Creates a result metric card
+    // ---------------------------------------------------------
+    // RESULT METRIC CARD
+    // ---------------------------------------------------------
+
     private VBox createMetricCard(
             String title,
             String value,
-            String description
+            String description,
+            String accent
     ) {
+
+        Label accentLabel = new Label("●");
+
+        accentLabel.setStyle(
+                "-fx-font-size: 11px;" +
+                "-fx-text-fill: " + accent + ";"
+        );
 
         Label titleLabel = new Label(title);
 
         titleLabel.setStyle(
-                "-fx-font-size: 13px;" +
-                "-fx-text-fill: #A1A1AA;"
+                "-fx-font-size: 12px;" +
+                "-fx-text-fill: " + MUTED + ";"
         );
+
+        HBox titleRow = new HBox(
+                8,
+                accentLabel,
+                titleLabel
+        );
+
+        titleRow.setAlignment(Pos.CENTER_LEFT);
 
         Label valueLabel = new Label(value);
 
+        valueLabel.setWrapText(true);
+
         valueLabel.setStyle(
-                "-fx-font-size: 27px;" +
+                "-fx-font-size: 25px;" +
                 "-fx-font-weight: bold;" +
-                "-fx-text-fill: #FFFFFF;"
+                "-fx-text-fill: " + TEXT + ";"
         );
 
         Label descriptionLabel = new Label(description);
@@ -832,19 +1041,20 @@ public class ScanCenterView {
 
         descriptionLabel.setStyle(
                 "-fx-font-size: 11px;" +
-                "-fx-text-fill: #8B8B98;"
+                "-fx-text-fill: " + MUTED + ";"
         );
 
         VBox card = new VBox(
                 12,
-                titleLabel,
+                titleRow,
                 valueLabel,
                 descriptionLabel
         );
 
         card.setPadding(new Insets(20));
 
-        card.setMinHeight(125);
+        card.setMinHeight(130);
+
         card.setMaxWidth(Double.MAX_VALUE);
 
         GridPane.setHgrow(
@@ -857,18 +1067,121 @@ public class ScanCenterView {
         return card;
     }
 
-    // Shared card styling
+    // ---------------------------------------------------------
+    // SHARED UI HELPERS
+    // ---------------------------------------------------------
+
+    private Label createEyebrow(String text) {
+
+        Label label = new Label(text);
+
+        label.setStyle(
+                "-fx-font-size: 10px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: " + PRIMARY + ";" +
+                "-fx-letter-spacing: 1px;"
+        );
+
+        return label;
+    }
+
+    private Button createButton(
+            String text,
+            String background,
+            String foreground
+    ) {
+
+        Button button = new Button(text);
+
+        button.setStyle(
+                "-fx-background-color: " + background + ";" +
+                "-fx-text-fill: " + foreground + ";" +
+                "-fx-font-size: 12px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 10px;" +
+                "-fx-padding: 13px 19px;" +
+                "-fx-cursor: hand;"
+        );
+
+        button.setMinHeight(43);
+
+        return button;
+    }
+
     private void applyCardStyle(VBox card) {
 
         card.setStyle(
-                "-fx-background-color: #24242D;" +
-                "-fx-background-radius: 14px;" +
-                "-fx-border-color: #353540;" +
-                "-fx-border-radius: 14px;"
+                "-fx-background-color: " + SURFACE + ";" +
+                "-fx-background-radius: 15px;" +
+                "-fx-border-color: " + BORDER + ";" +
+                "-fx-border-radius: 15px;"
         );
     }
 
-    // Converts bytes into a readable storage format
+    private void updateStatusBadge(String status) {
+
+        statusBadge.setText(status);
+
+        String background;
+        String foreground;
+
+        switch (status) {
+
+            case "READY" -> {
+                background = "#18382F";
+                foreground = "#65D9B4";
+            }
+
+            case "SCANNING" -> {
+                background = "#29254C";
+                foreground = "#AAA1FF";
+            }
+
+            case "CANCELLING" -> {
+                background = "#44331E";
+                foreground = "#F1C47A";
+            }
+
+            case "COMPLETED" -> {
+                background = "#18382F";
+                foreground = "#65D9B4";
+            }
+
+            case "PARTIAL" -> {
+                background = "#44331E";
+                foreground = "#F1C47A";
+            }
+
+            case "FAILED" -> {
+                background = "#482532";
+                foreground = "#F28BAA";
+            }
+
+            case "CANCELLED" -> {
+                background = "#34313F";
+                foreground = "#C3B8D9";
+            }
+
+            default -> {
+                background = "#29254C";
+                foreground = "#AAA1FF";
+            }
+        }
+
+        statusBadge.setStyle(
+                "-fx-background-color: " + background + ";" +
+                "-fx-text-fill: " + foreground + ";" +
+                "-fx-font-size: 10px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 20px;" +
+                "-fx-padding: 6px 11px;"
+        );
+    }
+
+    // ---------------------------------------------------------
+    // STORAGE FORMATTING
+    // ---------------------------------------------------------
+
     private String formatStorage(long bytes) {
 
         if (bytes < 1024) {
@@ -886,6 +1199,7 @@ public class ScanCenterView {
         while (size >= 1024 && unitIndex < units.length - 1) {
 
             size /= 1024;
+
             unitIndex++;
         }
 
@@ -896,7 +1210,10 @@ public class ScanCenterView {
         );
     }
 
-    // Restores controls after scanning
+    // ---------------------------------------------------------
+    // RESTORE CONTROLS
+    // ---------------------------------------------------------
+
     private void restoreControls() {
 
         chooseFolderButton.setDisable(false);
@@ -908,5 +1225,18 @@ public class ScanCenterView {
         computerScanButton.setDisable(false);
 
         cancelButton.setDisable(true);
+
+        if (selectedFolder != null) {
+
+            folderStatusLabel.setText(
+                    "Folder selected: ready for another scan."
+            );
+
+        } else {
+
+            folderStatusLabel.setText(
+                    "You can select a folder or scan your computer."
+            );
+        }
     }
 }

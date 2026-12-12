@@ -11,29 +11,35 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 public class MainLayout {
 
-    // Main application layout
     private final BorderPane root;
-
-    // Main content area
     private final BorderPane contentArea;
-
-    // Main application window
     private final Stage primaryStage;
 
-    // Stores the latest scan result
     private ScanResult latestScanResult;
 
-    // Functional navigation buttons
     private Button overviewButton;
     private Button scanButton;
     private Button duplicateButton;
 
-    // Constructor
+    private Button activeButton;
+
+    private Label breadcrumbLabel;
+
+    private static final String BACKGROUND = "#0B0D14";
+    private static final String SIDEBAR = "#10131D";
+    private static final String SURFACE = "#141824";
+    private static final String TEXT_PRIMARY = "#F1F3F9";
+    private static final String TEXT_SECONDARY = "#9299AB";
+    private static final String ACCENT = "#8175F5";
+
     public MainLayout(Stage primaryStage) {
 
         this.primaryStage = primaryStage;
@@ -41,58 +47,116 @@ public class MainLayout {
         root = new BorderPane();
         contentArea = new BorderPane();
 
-        // Create sidebar
+        root.setStyle(
+                "-fx-background-color: " + BACKGROUND + ";"
+        );
+
+        contentArea.setStyle(
+                "-fx-background-color: " + BACKGROUND + ";"
+        );
+
         VBox sidebar = createSidebar();
 
+        BorderPane applicationArea = new BorderPane();
+
+        applicationArea.setTop(createTopBar());
+        applicationArea.setCenter(contentArea);
+
         root.setLeft(sidebar);
+        root.setCenter(applicationArea);
 
-        // Set main content area
-        root.setCenter(contentArea);
-
-        // Display Overview initially
         showOverview();
     }
 
-    // Creates the navigation sidebar
+    // --------------------------------------------------
+    // SIDEBAR
+    // --------------------------------------------------
+
     private VBox createSidebar() {
 
-        VBox sidebar = new VBox(12);
+        VBox sidebar = new VBox(0);
 
-        sidebar.setAlignment(Pos.TOP_CENTER);
-        sidebar.setPadding(new Insets(25, 12, 25, 12));
-        sidebar.setPrefWidth(210);
-        sidebar.setMinWidth(210);
-        sidebar.setMaxWidth(210);
+        sidebar.setPrefWidth(250);
+        sidebar.setMinWidth(230);
+        sidebar.setMaxWidth(250);
 
-        // Application logo
-        Button logo = new Button("DM");
+        sidebar.setPadding(new Insets(28, 16, 20, 16));
 
-        logo.setPrefSize(48, 48);
-        logo.setMinSize(48, 48);
-        logo.setMaxSize(48, 48);
+        sidebar.setStyle(
+                "-fx-background-color: " + SIDEBAR + ";" +
+                "-fx-border-color: transparent #252A38 transparent transparent;" +
+                "-fx-border-width: 0 1 0 0;"
+        );
+
+        // Brand identity
+
+        HBox brand = new HBox(13);
+        brand.setAlignment(Pos.CENTER_LEFT);
+        brand.setPadding(new Insets(0, 8, 34, 8));
+
+        Label logo = new Label("D");
+
+        logo.setMinSize(46, 46);
+        logo.setPrefSize(46, 46);
+        logo.setMaxSize(46, 46);
+
+        logo.setAlignment(Pos.CENTER);
 
         logo.setStyle(
-                "-fx-background-color: #6366F1;" +
+                "-fx-background-color: linear-gradient(to bottom right, #9488FF, #6255D9);" +
                 "-fx-text-fill: white;" +
+                "-fx-font-size: 24px;" +
                 "-fx-font-weight: bold;" +
-                "-fx-font-size: 16px;" +
-                "-fx-background-radius: 14px;" +
-                "-fx-cursor: default;"
+                "-fx-background-radius: 15px;"
         );
 
-        // Sidebar section heading
-        Label sectionLabel = new Label("WORKSPACE");
+        VBox brandText = new VBox(3);
 
-        sectionLabel.setMaxWidth(Double.MAX_VALUE);
-        sectionLabel.setPadding(new Insets(20, 10, 8, 10));
+        Label brandName = new Label("DIGITAL MESS");
+        brandName.setStyle(
+                "-fx-text-fill: " + TEXT_PRIMARY + ";" +
+                "-fx-font-size: 13px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1.1px;"
+        );
 
-        sectionLabel.setStyle(
-                "-fx-text-fill: #777789;" +
+        Label brandSubtitle = new Label("DETECTIVE");
+        brandSubtitle.setStyle(
+                "-fx-text-fill: " + TEXT_SECONDARY + ";" +
+                "-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 2.5px;"
+        );
+
+        brandText.getChildren().addAll(
+                brandName,
+                brandSubtitle
+        );
+
+        brand.getChildren().addAll(
+                logo,
+                brandText
+        );
+
+        // Workspace section
+
+        Label workspaceLabel = new Label("WORKSPACE");
+
+        workspaceLabel.setPadding(
+                new Insets(0, 10, 12, 10)
+        );
+
+        workspaceLabel.setStyle(
+                "-fx-text-fill: #666E82;" +
                 "-fx-font-size: 10px;" +
-                "-fx-font-weight: bold;"
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1.5px;"
         );
 
-        // Navigation buttons
+        // Navigation
+
+        VBox navigation = new VBox(7);
+
         overviewButton = createNavButton(
                 "⌂",
                 "Overview"
@@ -104,70 +168,259 @@ public class MainLayout {
         );
 
         duplicateButton = createNavButton(
-                "⧉",
+                "▤",
                 "Duplicate Manager"
         );
 
-        // Overview navigation
         overviewButton.setOnAction(
                 event -> showOverview()
         );
 
-        // Scan Center navigation
         scanButton.setOnAction(
                 event -> showScanCenter()
         );
 
-        // Duplicate Manager navigation
         duplicateButton.setOnAction(
                 event -> showDuplicateManager()
         );
 
-        // Add sidebar components
-        sidebar.getChildren().addAll(
-                logo,
-                sectionLabel,
+        navigation.getChildren().addAll(
                 overviewButton,
                 scanButton,
                 duplicateButton
         );
 
-        sidebar.setStyle(
-                "-fx-background-color: #20202A;"
+        // Sidebar bottom section
+
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+
+        VBox footer = new VBox(9);
+
+        footer.setPadding(
+                new Insets(18, 10, 0, 10)
+        );
+
+        Label footerLine = new Label(
+                "YOUR STORAGE. YOUR CONTROL."
+        );
+
+        footerLine.setStyle(
+                "-fx-text-fill: #737B8E;" +
+                "-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1px;"
+        );
+
+        Label footerVersion = new Label(
+                "DIGITAL MESS DETECTIVE"
+        );
+
+        footerVersion.setStyle(
+                "-fx-text-fill: #454D60;" +
+                "-fx-font-size: 9px;"
+        );
+
+        footer.getChildren().addAll(
+                footerLine,
+                footerVersion
+        );
+
+        sidebar.getChildren().addAll(
+                brand,
+                workspaceLabel,
+                navigation,
+                spacer,
+                footer
         );
 
         return sidebar;
     }
 
-    // Creates a reusable navigation button
+    // --------------------------------------------------
+    // NAVIGATION BUTTONS
+    // --------------------------------------------------
+
     private Button createNavButton(
             String symbol,
             String title
     ) {
 
-        Button button = new Button(
-                symbol + "     " + title
+        Button button = new Button(title);
+
+        Label icon = new Label(symbol);
+
+        icon.setMinWidth(23);
+        icon.setAlignment(Pos.CENTER);
+
+        icon.setStyle(
+                "-fx-text-fill: #969DB0;" +
+                "-fx-font-size: 18px;"
         );
 
-        button.setPrefHeight(46);
-        button.setMinHeight(46);
+        button.setGraphic(icon);
+        button.setGraphicTextGap(13);
+
+        button.setPrefHeight(48);
+        button.setMinHeight(48);
         button.setMaxWidth(Double.MAX_VALUE);
 
         button.setAlignment(Pos.CENTER_LEFT);
-        button.setPadding(new Insets(0, 14, 0, 14));
 
-        button.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-text-fill: #A1A1AA;" +
-                "-fx-font-size: 13px;" +
-                "-fx-background-radius: 10px;" +
-                "-fx-cursor: hand;"
+        button.setPadding(
+                new Insets(0, 14, 0, 14)
         );
+
+        button.setStyle(getInactiveButtonStyle());
+
+        button.setOnMouseEntered(event -> {
+
+            if (button != activeButton) {
+                button.setStyle(getHoverButtonStyle());
+            }
+        });
+
+        button.setOnMouseExited(event -> {
+
+            if (button != activeButton) {
+                button.setStyle(getInactiveButtonStyle());
+            }
+        });
 
         return button;
     }
 
-    // Displays the Overview dashboard
+    private String getInactiveButtonStyle() {
+
+        return
+                "-fx-background-color: transparent;" +
+                "-fx-text-fill: " + TEXT_SECONDARY + ";" +
+                "-fx-font-size: 13px;" +
+                "-fx-font-weight: normal;" +
+                "-fx-background-radius: 11px;" +
+                "-fx-cursor: hand;";
+    }
+
+    private String getHoverButtonStyle() {
+
+        return
+                "-fx-background-color: #1C2232;" +
+                "-fx-text-fill: " + TEXT_PRIMARY + ";" +
+                "-fx-font-size: 13px;" +
+                "-fx-background-radius: 11px;" +
+                "-fx-cursor: hand;";
+    }
+
+    private String getActiveButtonStyle() {
+
+        return
+                "-fx-background-color: linear-gradient(to right, #292B48, #222438);" +
+                "-fx-text-fill: white;" +
+                "-fx-font-size: 13px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 11px;" +
+                "-fx-border-color: #45416D;" +
+                "-fx-border-width: 1px;" +
+                "-fx-border-radius: 11px;" +
+                "-fx-cursor: hand;";
+    }
+
+    // --------------------------------------------------
+    // TOP BAR
+    // --------------------------------------------------
+
+    private HBox createTopBar() {
+
+        HBox topBar = new HBox();
+
+        topBar.setAlignment(Pos.CENTER_LEFT);
+
+        topBar.setPadding(
+                new Insets(19, 30, 19, 30)
+        );
+
+        topBar.setStyle(
+                "-fx-background-color: " + BACKGROUND + ";" +
+                "-fx-border-color: transparent transparent #252A38 transparent;" +
+                "-fx-border-width: 0 0 1 0;"
+        );
+
+        // Breadcrumb
+
+        breadcrumbLabel = new Label(
+                "WORKSPACE    /    OVERVIEW"
+        );
+
+        breadcrumbLabel.setStyle(
+                "-fx-text-fill: #A0A7B9;" +
+                "-fx-font-size: 11px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1px;"
+        );
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        // Local environment status
+
+        HBox status = new HBox(9);
+
+        status.setAlignment(Pos.CENTER);
+
+        status.setPadding(
+                new Insets(8, 13, 8, 13)
+        );
+
+        status.setStyle(
+                "-fx-background-color: #171F25;" +
+                "-fx-background-radius: 20px;" +
+                "-fx-border-color: #263D35;" +
+                "-fx-border-radius: 20px;"
+        );
+
+        Label statusDot = new Label("●");
+
+        statusDot.setStyle(
+                "-fx-text-fill: #54D69A;" +
+                "-fx-font-size: 9px;"
+        );
+
+        Label statusText = new Label(
+                "LOCAL ENVIRONMENT"
+        );
+
+        statusText.setStyle(
+                "-fx-text-fill: #A5CDB8;" +
+                "-fx-font-size: 9px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-letter-spacing: 1px;"
+        );
+
+        status.getChildren().addAll(
+                statusDot,
+                statusText
+        );
+
+        topBar.getChildren().addAll(
+                breadcrumbLabel,
+                spacer,
+                status
+        );
+
+        return topBar;
+    }
+
+    // --------------------------------------------------
+    // PAGE NAVIGATION
+    // --------------------------------------------------
+
+    private void updatePageContext(String pageName) {
+
+        breadcrumbLabel.setText(
+                "WORKSPACE    /    " + pageName.toUpperCase()
+        );
+    }
+
     private void showOverview() {
 
         OverviewView overviewView = new OverviewView();
@@ -177,7 +430,6 @@ public class MainLayout {
 
         contentArea.setCenter(overviewContent);
 
-        // Reset dashboard scrolling to the top
         if (overviewContent instanceof ScrollPane scrollPane) {
 
             Platform.runLater(
@@ -186,9 +438,9 @@ public class MainLayout {
         }
 
         updateActiveButton(overviewButton);
+        updatePageContext("Overview");
     }
 
-    // Displays Scan Center
     private void showScanCenter() {
 
         ScanCenterView scanCenterView = new ScanCenterView();
@@ -196,8 +448,6 @@ public class MainLayout {
         contentArea.setCenter(
                 scanCenterView.createView(
                         primaryStage,
-
-                        // Receives and stores scan results
                         result -> {
                             latestScanResult = result;
                         }
@@ -205,9 +455,9 @@ public class MainLayout {
         );
 
         updateActiveButton(scanButton);
+        updatePageContext("Scan Center");
     }
 
-    // Displays Duplicate Manager
     private void showDuplicateManager() {
 
         DuplicateManagerView duplicateManagerView =
@@ -220,10 +470,14 @@ public class MainLayout {
         );
 
         updateActiveButton(duplicateButton);
+        updatePageContext("Duplicate Manager");
     }
 
-    // Highlights the currently active navigation button
-    private void updateActiveButton(Button activeButton) {
+    // --------------------------------------------------
+    // ACTIVE NAVIGATION STATE
+    // --------------------------------------------------
+
+    private void updateActiveButton(Button selectedButton) {
 
         Button[] buttons = {
                 overviewButton,
@@ -234,25 +488,37 @@ public class MainLayout {
         for (Button button : buttons) {
 
             button.setStyle(
-                    "-fx-background-color: transparent;" +
-                    "-fx-text-fill: #A1A1AA;" +
-                    "-fx-font-size: 13px;" +
-                    "-fx-background-radius: 10px;" +
-                    "-fx-cursor: hand;"
+                    getInactiveButtonStyle()
             );
+
+            if (button.getGraphic() instanceof Label icon) {
+
+                icon.setStyle(
+                        "-fx-text-fill: #969DB0;" +
+                        "-fx-font-size: 18px;"
+                );
+            }
         }
 
+        activeButton = selectedButton;
+
         activeButton.setStyle(
-                "-fx-background-color: #39394A;" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 13px;" +
-                "-fx-background-radius: 10px;" +
-                "-fx-cursor: hand;" +
-                "-fx-font-weight: bold;"
+                getActiveButtonStyle()
         );
+
+        if (activeButton.getGraphic() instanceof Label icon) {
+
+            icon.setStyle(
+                    "-fx-text-fill: #A99FFF;" +
+                    "-fx-font-size: 18px;"
+            );
+        }
     }
 
-    // Returns the complete application layout
+    // --------------------------------------------------
+    // APPLICATION ROOT
+    // --------------------------------------------------
+
     public Parent getView() {
 
         return root;
